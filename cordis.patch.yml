@@ -1,0 +1,7 @@
+# Bundle patch layer: one Host row loads the package's main entry, which owns the
+# habit store, three HTTP routes and the agent tools; the package's `dsh.client`
+# declaration makes the web app load ./client.js as the browser half (sidebar
+# entry + panel).
+- insert:
+    - id: loop-habits
+      name: 'dsh-loop-habits'

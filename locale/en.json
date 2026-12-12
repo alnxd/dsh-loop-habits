@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Loop habits",
+    "description": "Loop Habit Tracker habits inside DSH: a ring icon in the sidebar opens the habit list with the last 7 days, where one tap records a check-in, and a habit's page shows its score ring, 30-day and one-year change, total check-ins, score chart, weekly bars, a 26-week backfillable calendar and best streaks. The score, schedule and streak engine is ported from uhabits-core and checked against its Kotlin test suite. Six agent tools (list, create, check in, update, delete, stats) manage the same habits from chat. Data stays in the local DSH data folder and the plugin makes no network or model requests.",
+    "detail": "docs/DETAIL.md"
+  }
+}
