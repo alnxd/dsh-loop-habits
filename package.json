@@ -4,6 +4,14 @@
   "description": "Loop Habit Tracker habits inside DSH: a sidebar panel with check-ins, score, streaks and charts, plus six agent tools.",
   "type": "module",
   "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alnxd/dsh-loop-habits.git"
+  },
+  "homepage": "https://github.com/alnxd/dsh-loop-habits#readme",
+  "bugs": {
+    "url": "https://github.com/alnxd/dsh-loop-habits/issues"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",
