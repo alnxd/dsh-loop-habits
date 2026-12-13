@@ -1,6 +1,6 @@
 {
   "name": "dsh-loop-habits",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Loop Habit Tracker habits inside DSH: a sidebar panel with check-ins, score, streaks and charts, plus six agent tools.",
   "type": "module",
   "license": "GPL-3.0-or-later",
