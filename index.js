@@ -52,6 +52,9 @@ const MAX_ENTRIES_PER_HABIT = 6000;
 const MAX_COLOR = 19;
 const STATE_VERSION = 1;
 
+/** Defaults for the panel's own switches; a stored state may override them. */
+const DEFAULT_SETTINGS = Object.freeze({ sidebarBadge: true, badgeAnimation: true });
+
 /** Panel window: how many recent days the detailed views cover. */
 const DETAIL_DAYS = 182;
 const SCORE_DAYS = 91;
@@ -94,7 +97,7 @@ function cleanColor(value, fallback = 8) {
 
 /** Keep only the shape this plugin understands; drop everything else. */
 export function sanitizeState(raw) {
-  const clean = { version: STATE_VERSION, habits: [], entries: {} };
+  const clean = { version: STATE_VERSION, habits: [], entries: {}, settings: { ...DEFAULT_SETTINGS } };
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return clean;
 
   const ids = new Set();
@@ -136,6 +139,12 @@ export function sanitizeState(raw) {
       if (STORED_VALUES.includes(value)) kept[key] = value;
     }
     if (Object.keys(kept).length > 0) clean.entries[habitId] = kept;
+  }
+
+  if (raw.settings !== null && typeof raw.settings === 'object' && !Array.isArray(raw.settings)) {
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      if (typeof raw.settings[key] === 'boolean') clean.settings[key] = raw.settings[key];
+    }
   }
 
   return clean;
@@ -250,6 +259,7 @@ export function buildSnapshot(state, today = dayOfDate(new Date())) {
     habits,
     doneToday,
     activeCount: habits.filter((habit) => !habit.archived).length,
+    settings: { ...DEFAULT_SETTINGS, ...(state.settings ?? {}) },
   };
 }
 
@@ -425,6 +435,13 @@ export function applyAction(state, payload, today) {
       next[key] = value;
       state.entries[habit.id] = next;
       return { habitId: habit.id, day: key, value };
+    }
+    case 'settings': {
+      const settings = state.settings ?? (state.settings = { ...DEFAULT_SETTINGS });
+      for (const key of Object.keys(DEFAULT_SETTINGS)) {
+        if (payload[key] !== undefined) settings[key] = payload[key] === true;
+      }
+      return { settings: { ...settings } };
     }
     default:
       throw new ActionError(`未知操作：${action || '(空)'}`);

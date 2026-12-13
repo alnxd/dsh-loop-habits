@@ -10,7 +10,7 @@ Loop Habit Tracker habits inside DSH: a sidebar panel for habits and check-ins, 
 - **命令行**：`dsh plugin --profile web add dsh-loop-habits`，然后重启 dsh。桌面端请用应用内的 **插件 → 添加插件**，命令装进的是 `web` profile。
 - **本地目录（开发）**：**插件 → 添加插件 → 本地目录**，选择本目录。
 
-装好后左侧栏出现圆环图标；今天还有习惯没打卡时，图标带一个小圆点。
+装好后左侧栏出现圆环图标；今天还有习惯没打卡时，图标右上角会亮起红色角标，并不断向外扩散一圈波纹。
 
 ## 面板 / Panel
 
@@ -23,6 +23,13 @@ Loop Habit Tracker habits inside DSH: a sidebar panel for habits and check-ins, 
 - 右上角「新建习惯」打开表单：名称、提示语（可选）、频率、颜色。
 - 频率可选：每天、每周 3 次、每周 2 次、每周 1 次，或自定义「N 次 / 每 M 天」。
 - 已归档的习惯收在列表下方的「已归档」分组里。
+
+### 设置
+
+面板列表底部的「设置」里有两个开关，状态保存在同一份 `state.json` 里：
+
+- **侧栏提醒**：关掉后，左侧栏图标不再显示红色角标（打卡照常记录）。
+- **角标动画**：关掉后红色角标静止不动；可在系统开启“减少动效”时自动生效。
 
 ### 习惯详情
 

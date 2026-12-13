@@ -336,3 +336,52 @@ test('routes refuse cross-site posts and know-unknown habits', async () => {
   await waitForResponse(missing);
   assert.equal(missing.status, 404);
 });
+
+test('settings default on, survive sanitising, and reach the snapshot', () => {
+  assert.deepEqual(sanitizeState(null).settings, { sidebarBadge: true, badgeAnimation: true });
+
+  const kept = sanitizeState({
+    version: 1,
+    habits: [],
+    entries: {},
+    settings: { sidebarBadge: false, badgeAnimation: 'no' },
+  });
+  assert.equal(kept.settings.sidebarBadge, false);
+  assert.equal(kept.settings.badgeAnimation, true);
+
+  const state = createState();
+  applyAction(state, { action: 'settings', sidebarBadge: false }, TODAY);
+  assert.equal(buildSnapshot(state, TODAY).settings.sidebarBadge, false);
+  assert.equal(buildSnapshot(state, TODAY).settings.badgeAnimation, true);
+
+  applyAction(state, { action: 'settings', badgeAnimation: false }, TODAY);
+  assert.deepEqual(buildSnapshot(state, TODAY).settings, { sidebarBadge: false, badgeAnimation: false });
+});
+
+test('POST /action writes the settings switch through to the state file', async () => {
+  const response = fakeResponse();
+  handleAction(fakeRequest({
+    method: 'POST',
+    url: '/dsh-loop-habits/action',
+    headers: { 'content-type': 'application/json' },
+    body: { action: 'settings', sidebarBadge: false },
+  }), response);
+  await waitForResponse(response);
+  assert.equal(JSON.parse(response.body).snapshot.settings.sidebarBadge, false);
+
+  const reloaded = fakeResponse();
+  handleState(fakeRequest({ url: '/dsh-loop-habits/state' }), reloaded);
+  await waitForResponse(reloaded);
+  assert.equal(JSON.parse(reloaded.body).snapshot.settings.sidebarBadge, false);
+
+  // Leave the shared temp home back on the defaults for later tests.
+  const reset = fakeResponse();
+  handleAction(fakeRequest({
+    method: 'POST',
+    url: '/dsh-loop-habits/action',
+    headers: { 'content-type': 'application/json' },
+    body: { action: 'settings', sidebarBadge: true },
+  }), reset);
+  await waitForResponse(reset);
+  assert.equal(JSON.parse(reset.body).snapshot.settings.sidebarBadge, true);
+});

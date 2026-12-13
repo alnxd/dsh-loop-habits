@@ -45,7 +45,8 @@ window.__ModuleLoader__.load({
       en: ['Red', 'Deep orange', 'Orange', 'Amber', 'Yellow', 'Lime', 'Light green', 'Green', 'Teal', 'Cyan', 'Light blue', 'Blue', 'Indigo', 'Deep purple', 'Purple', 'Pink'],
     };
     const VALUE = { UNKNOWN: -1, NO: 0, AUTO: 1, YES: 2, SKIP: 3 };
-    const EMPTY_SNAPSHOT = { version: 1, today: '', habits: [], doneToday: 0, activeCount: 0 };
+    const DEFAULT_SETTINGS = { sidebarBadge: true, badgeAnimation: true };
+    const EMPTY_SNAPSHOT = { version: 1, today: '', habits: [], doneToday: 0, activeCount: 0, settings: DEFAULT_SETTINGS };
     const HABIT_MISSING = '@habit-missing';
 
     /* ------------------------------------------------------------------ *
@@ -130,6 +131,11 @@ window.__ModuleLoader__.load({
       'weekday': '一,二,三,四,五,六,日',
       'noData': '还没有打卡记录。',
       'pickColor': '选择颜色',
+      'settings': '设置',
+      'settingBadge': '侧栏提醒',
+      'settingBadgeHint': '今天还有习惯没打卡时，在图标右上角显示红色角标。',
+      'settingAnimation': '角标动画',
+      'settingAnimationHint': '关闭后只留一个静止的红点。',
     };
 
     const EN = {
@@ -210,6 +216,11 @@ window.__ModuleLoader__.load({
       'weekday': 'Mon,Tue,Wed,Thu,Fri,Sat,Sun',
       'noData': 'No check-ins yet.',
       'pickColor': 'Pick a colour',
+      'settings': 'Settings',
+      'settingBadge': 'Sidebar reminder',
+      'settingBadgeHint': 'Show a red badge on the icon while habits are still open today.',
+      'settingAnimation': 'Badge animation',
+      'settingAnimationHint': 'Turn off to leave a static red dot.',
     };
 
     /** Fill `{name}` placeholders without depending on locale-service interpolation. */
@@ -594,6 +605,17 @@ window.__ModuleLoader__.load({
       return glyph(glyphs[props.name], props.size ?? 16, props.strokeWidth);
     }
 
+    /** OS motion preference. The glyph animates outside every CSS sheet, so it asks directly. */
+    function prefersReducedMotion() {
+      try {
+        return typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      } catch {
+        return false;
+      }
+    }
+
     /** The sidebar glyph: a Loop-style progress ring with a check inside. */
     function LoopIcon(props) {
       const size = props !== null && typeof props === 'object' && typeof props.size === 'number' ? props.size : 18;
@@ -606,6 +628,7 @@ window.__ModuleLoader__.load({
           habit.todayValue !== VALUE.AUTO &&
           habit.todayValue !== VALUE.SKIP
       );
+      const settings = snapshot.settings ?? DEFAULT_SETTINGS;
       const parts = [
         h('circle', {
           key: 'track',
@@ -635,16 +658,53 @@ window.__ModuleLoader__.load({
           strokeLinejoin: 'round',
         }),
       ];
-      if (pending) {
+      if (pending && settings.sidebarBadge !== false) {
+        // A fixed attention red, not `--dsw-alias-brand-primary`: that token is
+        // the design system's neutral ink (near-black on the light theme,
+        // near-white on the dark one), so the dot read as a gray dot the same
+        // shade as the glyph.
+        //
+        // The badge stays at full opacity — dimming it made the mark vanish
+        // halfway through every breath — and a thin ring pings outward on top
+        // of it. SMIL rather than CSS: this glyph renders in the sidebar
+        // button, while the bundle's <style> is injected by the panel half, so
+        // no class from that sheet is live up here. Geometry stays inside the
+        // 24-unit viewBox and clear of the ring.
+        const still = settings.badgeAnimation === false || prefersReducedMotion();
+        const cx = 16.2;
+        const cy = 7.2;
+        if (!still) {
+          const cycle = { keyTimes: '0;0.55;1', calcMode: 'spline', dur: '2.2s', repeatCount: 'indefinite' };
+          parts.push(h('circle', {
+            key: 'pendingPing',
+            cx,
+            cy,
+            r: 4.9,
+            fill: 'none',
+            stroke: '#EF4444',
+            strokeWidth: 1.5,
+          }, [
+            h('animate', {
+              key: 'r', attributeName: 'r', values: '4.9;7;7',
+              keySplines: '0.25 0.7 0.35 1;0 0 0 1', ...cycle,
+            }),
+            h('animate', {
+              key: 'opacity', attributeName: 'opacity', values: '0.9;0;0',
+              keySplines: '0.25 0.7 0.35 1;0 0 0 1', ...cycle,
+            }),
+          ]));
+        }
         parts.push(h('circle', {
           key: 'pending',
-          cx: 19.6,
-          cy: 4.2,
-          r: 2.7,
-          fill: 'var(--dsw-alias-brand-primary)',
-          stroke: 'var(--dsw-alias-bg-base)',
-          strokeWidth: 1,
-        }));
+          cx,
+          cy,
+          r: 4.6,
+          fill: '#EF4444',
+        }, still ? null : h('animate', {
+          key: 'r', attributeName: 'r', values: '4.6;4.9;4.6',
+          keyTimes: '0;0.5;1', calcMode: 'spline',
+          keySplines: '0.4 0 0.2 1;0.4 0 0.2 1', dur: '2.2s', repeatCount: 'indefinite',
+        })));
       }
       return h('svg', {
         width: size,
@@ -877,10 +937,31 @@ window.__ModuleLoader__.load({
       ]);
     }
 
+    /** One labelled switch row in the panel's settings section. */
+    function SettingRow(props) {
+      return h('div', { className: 'lhx-settingRow' }, [
+        h('div', { key: 'text', className: 'lhx-settingText' }, [
+          h('span', { key: 'name', className: 'lhx-settingName' }, props.label),
+          h('span', { key: 'hint', className: 'lhx-settingHint' }, props.hint),
+        ]),
+        h('button', {
+          key: 'switch',
+          type: 'button',
+          role: 'switch',
+          className: 'lhx-switch',
+          'aria-checked': props.checked ? 'true' : 'false',
+          'aria-label': props.label,
+          disabled: props.disabled === true,
+          onClick: () => props.onChange(!props.checked),
+        }, h('span', { key: 'knob', className: 'lhx-switchKnob' })),
+      ]);
+    }
+
     function ListView(props) {
       const t = props.t;
       const localeId = props.localeId;
       const snapshot = props.snapshot;
+      const settings = snapshot.settings ?? DEFAULT_SETTINGS;
       const active = snapshot.habits.filter((habit) => !habit.archived);
       const archived = snapshot.habits.filter((habit) => habit.archived);
       const week = active.length > 0 ? active[0].week : archived.length > 0 ? archived[0].week : [];
@@ -925,6 +1006,26 @@ window.__ModuleLoader__.load({
               ),
             ])
           : null,
+        h('div', { key: 'settings', className: 'lhx-section' }, [
+          h('h3', { key: 'title', className: 'lhx-sectionTitle' }, t('settings')),
+          h('div', { key: 'rows', className: 'lhx-rows' }, [
+            h(SettingRow, {
+              key: 'badge',
+              label: t('settingBadge'),
+              hint: t('settingBadgeHint'),
+              checked: settings.sidebarBadge !== false,
+              onChange: (value) => props.onSetting('sidebarBadge', value),
+            }),
+            h(SettingRow, {
+              key: 'animation',
+              label: t('settingAnimation'),
+              hint: t('settingAnimationHint'),
+              checked: settings.badgeAnimation !== false,
+              disabled: settings.sidebarBadge === false,
+              onChange: (value) => props.onSetting('badgeAnimation', value),
+            }),
+          ]),
+        ]),
       ]);
     }
 
@@ -1707,6 +1808,7 @@ window.__ModuleLoader__.load({
                     onAdd: () => setDialog({ habit: null }),
                     onOpen: (id) => void store.openDetail(id),
                     onToggle: toggle,
+                    onSetting: (key, value) => void store.act({ action: 'settings', [key]: value }),
                   }),
           ]),
         ]),
@@ -1772,6 +1874,17 @@ window.__ModuleLoader__.load({
 .lhx-section{display:flex;flex-direction:column;gap:6px}
 .lhx-sectionTitle{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}
 .lhx-rows{display:flex;flex-direction:column;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}
+.lhx-settingRow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--dsw-alias-border-l1);min-width:0}
+.lhx-settingRow:first-child{border-top:0}
+.lhx-settingText{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
+.lhx-settingName{font-size:13px;font-weight:500}
+.lhx-settingHint{font-size:11px;line-height:15px;color:var(--dsw-alias-label-secondary)}
+.lhx-switch{position:relative;flex:none;width:36px;height:20px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 18%,transparent);cursor:pointer;transition:background-color .15s ease}
+.lhx-switch[aria-checked="true"]{background:var(--dsw-alias-brand-primary)}
+.lhx-switch:disabled{opacity:.45;cursor:default}
+.lhx-switch:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.lhx-switchKnob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-bg-base);transition:transform .15s ease}
+.lhx-switch[aria-checked="true"] .lhx-switchKnob{transform:translateX(16px)}
 .lhx-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--dsw-alias-border-l1);min-width:0}
 .lhx-row:first-child{border-top:0}
 .lhx-row[data-archived="true"]{opacity:.62}
