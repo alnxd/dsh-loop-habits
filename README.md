@@ -4,6 +4,11 @@
 
 Loop Habit Tracker habits inside DSH: a sidebar panel for habits and check-ins, plus six agent tools over the same store.
 
+## 环境要求 / Requirements
+
+- DSH `^0.3.0-rc.2`（见 `package.json` 的 `engines.dsh`）。
+- Node.js `^24.22.3 || >=26.13.1`（与 DSH 0.3.0-rc.2 自身声明的 Node 范围一致，见 `engines.node`）。
+
 ## 安装 / Install
 
 - **插件市场（推荐）**：**插件 → 插件市场**（dsh 自带的发现页是 **插件 → 发现**），搜索 “Loop habits” 安装。dsh 0.2.0 及更早的版本在 **设置 → 插件市场**。
