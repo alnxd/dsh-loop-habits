@@ -6,8 +6,8 @@ Loop Habit Tracker habits inside DSH: a sidebar panel for habits and check-ins, 
 
 ## 环境要求 / Requirements
 
-- DSH `^0.3.0-rc.2`（见 `package.json` 的 `engines.dsh`）。
-- Node.js `^24.22.3 || >=26.13.1`（与 DSH 0.3.0-rc.2 自身声明的 Node 范围一致，见 `engines.node`）。
+- DSH `^0.4.0-rc.1`（见 `package.json` 的 `engines.dsh`）。
+- Node.js `^24.22.3 || >=26.13.1`（与 DSH 0.4.0-rc.1 自身声明的 Node 范围一致，见 `engines.node`）。
 
 ## 安装 / Install
 
