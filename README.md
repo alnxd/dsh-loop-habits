@@ -101,3 +101,5 @@ node test/host.test.mjs     # 状态、动作、快照与 HTTP 契约
 ```
 
 `node --test` 的子进程隔离在沙箱里可能被拒绝（`spawn EPERM`），直接运行测试文件即可。
+
+发布与跨版本适配见 [docs/RELEASE.md](docs/RELEASE.md)；仓库根目录的 `AGENTS.md` 记录了给代理的最短流程（口令：版 → 扫 → 改 → 测 → 提 → 发 → 核）。`npm run release:check` 会运行测试、校验 `engines.dsh` 与当前 DSH 版本、要求工作区干净并执行 `npm pack --dry-run`；改动尚未提交时可加 `-- --allow-dirty`。`scripts/` 与 `AGENTS.md` 是开发资产，不随 npm 包发布。
